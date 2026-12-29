@@ -30,6 +30,7 @@ Pin any marker from your PS5 browser, phone, or PC on the same local network to 
 ## Features
 
 - **Live player tracking**: displays your real-time position and heading on the map.
+- **Follow player**: tap the padlock beside the map, press `L` or click the right stick (`R3`) to keep the player centered on a second screen. Zoom in or out while following. The browser remembers the lock and zoom level. Toggle it off, pan manually or select a marker to explore the map again.
 - **In-game marker pinning with category icons & colors**: click/select any location on the map to place a blip with a matching icon and color directly on your in-game map by category, including localized item descriptions (**EN** / **PT-BR**), plus an optional **Icons + colors | Default** switch in the sidebar footer.
 - **Nearest uncollected finder**: quickly locate, zoom to, and pin the closest uncollected item in the active category or current filter based on your live position (button or `N` key).
 - **In-game quick remove (`R1 + D-Pad Down`)**: hold **R1** and press **D-Pad Down** while playing to remove the nearest pinned marker within **10 m** and mark it as collected.
@@ -90,6 +91,7 @@ Pin any marker from your PS5 browser, phone, or PC on the same local network to 
 | **Left Stick** | Pan map |
 | **`L2` / `R2`** | Zoom out / Zoom in |
 | **`L3` or `△`** | Center map on player |
+| **`R3`** | Toggle Follow player |
 | **`□`** | Toggle legend & filters |
 | **`D-Pad ↑ / ↓`** | Navigate legend items |
 | **`D-Pad ← / →` or `L1 / R1`** | Switch / step through categories |

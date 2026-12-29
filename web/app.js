@@ -58,6 +58,10 @@
       zoomInTitle: 'Aproximar (R2 / +)',
       zoomOutTitle: 'Afastar (L2 / -)',
       centerMeTitle: 'Centralizar em mim (L3 / Triângulo / M)',
+      followTitle: 'Seguir jogador (R3 / L)',
+      followOn: 'Seguindo o jogador. Arraste o mapa para parar.',
+      followWaiting: 'Aguardando a posição do jogador para seguir.',
+      followOff: 'Mapa livre.',
       pinCenterTitle: 'Fixar marcador na mira (X / Enter)',
       hudMenu: 'Menu',
       hudLegend: 'Legenda',
@@ -173,6 +177,10 @@
       zoomInTitle: 'Zoom in (R2 / +)',
       zoomOutTitle: 'Zoom out (L2 / -)',
       centerMeTitle: 'Center on me (L3 / Triangle / M)',
+      followTitle: 'Follow player (R3 / L)',
+      followOn: 'Following player. Drag the map to stop.',
+      followWaiting: 'Waiting for the player position to start following.',
+      followOff: 'Free pan enabled.',
       pinCenterTitle: 'Pin marker at reticle (X / Enter)',
       hudMenu: 'Menu',
       hudLegend: 'Legend',
@@ -401,6 +409,8 @@
   var cfg = DEFAULT_CONFIG;
   var calib = null;           // { toPx: [a,b,c,d,e,f], toWorld: [...] }
   var map = null;
+  var panBounds = null;
+  var zooming = false;
   var maxZoom = 4;
   var categories = [];        // [{id,name,shortName,group,icon,color,count}]
   var catById = {};
@@ -424,6 +434,7 @@
 
   var state = { gameRunning: false, bridgeReady: false, caps: {}, player: null, autoRemoveNear: false, hideCollected: false, pinStyle: 'styled' };
   var playerMarker = null;
+  var followPlayer = false;
   var gameMarkers = {};       // blip id -> { data, leaflet }
   var playerBusy = false;
   var markersBusy = false;
@@ -491,6 +502,8 @@
         autoRemoveNear: state.autoRemoveNear,
         autoRemoveV2: true,
         pinStyle: state.pinStyle,
+        followPlayer: followPlayer,
+        followZoom: followPlayer && map ? map.getZoom() : null,
         lang: lang
       }));
     } catch (e) { /* private mode / disabled storage: ignore */ }
@@ -701,7 +714,8 @@
     });
     var pb = t.bounds && t.bounds.length === 2 ? t.bounds : [[0, 0], [size, size]];
     var bounds = L.latLngBounds(map.unproject([pb[0][0], pb[1][1]], maxZoom), map.unproject([pb[1][0], pb[0][1]], maxZoom));
-    map.setMaxBounds(bounds.pad(0.25));
+    panBounds = bounds.pad(0.25);
+    map.setMaxBounds(panBounds);
     if (t.background) {
       $('map').style.background = String(t.background).replace(/[^#0-9a-zA-Z(),. ]/g, '');
     }
@@ -727,6 +741,15 @@
     calib = buildCalibration(cfg.calibration && cfg.calibration.points);
 
     map.on('move zoomend', updateCoords);
+    map.on('dragstart boxzoomstart popupopen', stopFollowing);
+    map.on('zoomstart', function () { zooming = true; });
+    map.on('zoomend', function () {
+      zooming = false;
+      if (followPlayer) {
+        followPosition();
+        saveStore();
+      }
+    });
     updateCoords();
   }
 
@@ -773,6 +796,7 @@
   }
 
   function panBy(dx, dy) {
+    stopFollowing();
     var step = (cfg.ui && cfg.ui.panStepPx) || 200;
     map.panBy([dx * step, dy * step]);
   }
@@ -1698,6 +1722,7 @@
   }
 
   function focusMarker(m, keepPanelOpen) {
+    stopFollowing();
     if (hidden[m.data.category]) {
       hidden[m.data.category] = false;
       renderCategories();
@@ -1992,6 +2017,38 @@
 
   var centeredOnPlayer = false;
 
+  function followPosition() {
+    if (!playerMarker || zooming) return;
+    var ll = playerMarker.getLatLng();
+    // Ignore heading changes and motion smaller than one screen pixel.
+    if (map.latLngToContainerPoint(ll).distanceTo(map.getSize().divideBy(2)) >= 1) {
+      map.panTo(ll, { animate: false });
+    }
+  }
+
+  function setFollowPlayer(enabled, persist) {
+    if (!map || followPlayer === enabled) return;
+    followPlayer = enabled;
+    $('btn-follow').setAttribute('aria-pressed', String(enabled));
+    // At low zoom, the normal pan bounds can push the player off center.
+    map.setMaxBounds(enabled ? null : panBounds);
+    if (enabled) {
+      map.closePopup();
+      followPosition();
+    }
+    if (persist) saveStore();
+  }
+
+  function stopFollowing() {
+    setFollowPlayer(false, true);
+  }
+
+  function toggleFollowPlayer() {
+    if (!map) return;
+    setFollowPlayer(!followPlayer, true);
+    toast('info', t(followPlayer ? (playerMarker ? 'followOn' : 'followWaiting') : 'followOff'));
+  }
+
   var lastSyncNow = 0;
   function syncNow() {
     var now = Date.now();
@@ -2037,13 +2094,16 @@
     playerBusy = true;
     request('GET', '/api/player', null, function (err, p) {
       playerBusy = false;
-      if (!err && p && p.ok) {
+      if (!err && p && p.ok && typeof p.x === 'number' && isFinite(p.x) &&
+          typeof p.y === 'number' && isFinite(p.y)) {
         state.player = p;
         updatePlayer(p);
-        if (!centeredOnPlayer) {
-          centeredOnPlayer = true;
-          map.setView(worldToMap(p.x, p.y), Math.max(map.getZoom(), maxZoom - 1), { animate: false });
+        if (followPlayer) {
+          followPosition();
+        } else if (!centeredOnPlayer) {
+          map.setView(playerMarker.getLatLng(), Math.max(map.getZoom(), maxZoom - 1), { animate: false });
         }
+        centeredOnPlayer = true;
       }
       setTimeout(pollPlayer, delay);
     });
@@ -2178,6 +2238,10 @@
     if (key === 'm' || key === 'M' || code === 77) {
       centerOnMe(); e.preventDefault(); return;
     }
+    if ((key === 'l' || key === 'L' || code === 76) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (!e.repeat) toggleFollowPlayer();
+      e.preventDefault(); return;
+    }
     if (key === 'n' || key === 'N' || code === 78) {
       goNearestUncollected(!!activeCatId); e.preventDefault(); return;
     }
@@ -2278,6 +2342,7 @@
     else if (idx === PAD_O) handleBackAction();
     else if (idx === PAD_SQ) togglePanel();
     else if (idx === PAD_L3 || idx === PAD_TRI) centerOnMe();
+    else if (idx === PAD_R3) toggleFollowPlayer();
     else if (idx === PAD_UP) {
       if (!(panelIsVisible() && movePanelFocus(-1))) panBy(0, -1);
     }
@@ -2308,6 +2373,7 @@
       if (map && gp.axes && gp.axes.length >= 2) {
         var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
         if (Math.abs(ax) > 0.22 || Math.abs(ay) > 0.22) {
+          stopFollowing();
           map.panBy([ax * 28, ay * 28], { animate: false });
         }
       }
@@ -2503,6 +2569,7 @@
           if (a === 'zoom-in') map.zoomIn();
           else if (a === 'zoom-out') map.zoomOut();
           else if (a === 'me') centerOnMe();
+          else if (a === 'follow') toggleFollowPlayer();
           else if (a === 'nearest') goNearestUncollected(!!activeCatId);
         };
       })(act);
@@ -2552,6 +2619,10 @@
         toast('err', t('errConfig'));
       }
       initMap();
+      if (store.followPlayer === true) {
+        if (typeof store.followZoom === 'number') map.setZoom(store.followZoom, { animate: false });
+        setFollowPlayer(true, false);
+      }
       initCalibPanel();
       initGamepad();
       clientLog('pagina aberta: ' + navigator.userAgent);

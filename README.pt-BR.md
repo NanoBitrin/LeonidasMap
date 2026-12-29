@@ -30,6 +30,7 @@ Marque qualquer ponto pelo navegador do PS5, celular ou PC na mesma rede local p
 ## Recursos
 
 - **Posição do jogador em tempo real**: mostra sua localização e direção ao vivo no mapa.
+- **Seguir jogador**: toque no cadeado ao lado do mapa, pressione `L` ou aperte o analógico direito (`R3`) para manter o jogador no centro em uma segunda tela. Você pode ajustar o zoom enquanto segue o jogador. O navegador salva a opção e o nível de zoom. Para voltar a explorar o mapa, desative o cadeado, mova o mapa manualmente ou selecione um marcador.
 - **Marcação direto no jogo com ícones e cores por categoria**: clique/selecione qualquer ponto no mapa para fixar um marcador (blip) com ícone e cor próprios de cada categoria direto no mapa do jogo, com descrição do item no idioma ativo (**PT-BR** / **EN**) e switch opcional **Ícones + cores | Padrão** no rodapé do painel.
 - **Item não coletado mais próximo**: localize, dê zoom e fixe rapidamente o item pendente mais perto da sua posição atual na categoria aberta ou nos filtros ativos (botão ou tecla `N`).
 - **Remoção rápida no jogo (`R1 + Baixo`)**: segure **R1** e aperte **Direcional para Baixo** durante o jogo para apagar o marcador fixado mais próximo em um raio de **10 m** e marcá-lo como coletado.
@@ -90,6 +91,7 @@ Marque qualquer ponto pelo navegador do PS5, celular ou PC na mesma rede local p
 | **Analógico Esquerdo** | Mover o mapa |
 | **`L2` / `R2`** | Diminuir / Aumentar zoom |
 | **`L3` ou `△`** | Centralizar no jogador |
+| **`R3`** | Ativar ou desativar a opção Seguir jogador |
 | **`□`** | Abrir / fechar legenda e filtros |
 | **`Direcional ↑ / ↓`** | Navegar pelos itens da legenda |
 | **`Direcional ← / →` ou `L1 / R1`** | Alternar / avançar categorias |

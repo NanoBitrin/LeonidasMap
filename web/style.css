@@ -423,6 +423,8 @@ input[type="search"]::placeholder { color: #6e7d96; }
 }
 .tool-btn:hover { background: #1e283b; border-color: #465a80; }
 .tool-btn:active { transform: scale(0.95); }
+#btn-follow[aria-pressed="false"] .lock-bar { display: none; }
+#btn-follow[aria-pressed="true"] { background: #1857ae; border-color: #8eeeff; color: #fff; }
 .tool-btn-accent {
   background: linear-gradient(135deg, #ff4f9a, #d93077);
   border-color: #ff82b8; color: #fff; font-size: 18px;
@@ -577,6 +579,10 @@ button.hud-item:hover { background: rgba(255, 255, 255, 0.08); }
   #map-tools { bottom: 132px; right: 10px; }
   .tool-btn { width: 40px; height: 40px; font-size: 18px; }
   #coords { top: 8px; left: 8px; font-size: 11.5px; }
+}
+/* Keep the tools clear of the mobile viewer on short landscape screens. */
+@media (max-height: 500px) {
+  #map-tools { top: 42px; bottom: auto; display: grid; grid-template-columns: repeat(3, auto); }
 }
 @media (min-width: 1600px) {
   body { font-size: 18px; }
